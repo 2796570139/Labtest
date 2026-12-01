@@ -25,8 +25,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-#include "mpu6050.h"
-#include "drv_pwmMotors.h"
+#include "test_mpu6050.h"
 #include <stdio.h>
   /* USER CODE END Includes */
 
@@ -48,14 +47,7 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
-/* Watch these values in the debugger; no PID/AHRS is included. */
-volatile bool mpu_ok = false;
-volatile uint32_t mpu_read_failures = 0;
-float imu_accel_g[3];
-float imu_gyro_dps[3];
-float imu_temperature_c;
-static bool imu_sample_ok;
-static uint32_t last_imu_print_tick;
+
   /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -107,26 +99,11 @@ int main(void)
   MX_USART3_UART_Init();
   /* USER CODE BEGIN 2 */
   setvbuf(stdout, NULL, _IONBF, 0);
-  /* Same range/filter settings as the original main(). No calibration here. */
-  mpu_ok = MPU6050_Init(ACCEL_FS_4G, GYRO_FS_500DPS, DLPF_CFG_260HZ);
-  if (PWM_Motor_Init() != HAL_OK)
-  {
-    Error_Handler();
-  }
-  if (!mpu_ok)
-  {
-    PWM_Motor_StopAll();
-  }
-  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_12, mpu_ok ? GPIO_PIN_SET : GPIO_PIN_RESET);
-  printf("MPU6050=%s; motor driver ready, no motion command.\r\n",
-         mpu_ok ? "OK" : "FAILED");
-  printf("ax_g,ay_g,az_g,gx_dps,gy_dps,gz_dps,temp_C\r\n");
-  last_imu_print_tick = HAL_GetTick();
 
-  /* Later, your controller can call this with an ELECTRICAL angle in radians:
-   * PWM_Motor_SetAngle(MOTOR_PITCH, electrical_angle_rad, power_percent);
-   * All three phases currently have equal duty; no rotation command is sent.
-   */
+  if (!Test_MPU6050_Init())
+  {
+      Error_Handler();
+  }
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -136,38 +113,8 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-    if (mpu_ok)
-    {
-      imu_sample_ok = MPU6050_Read_And_Process();
-      if (imu_sample_ok)
-      {
-        MPU6050_Get_Physical_Data(&imu_accel_g[0], &imu_accel_g[1], &imu_accel_g[2],
-                                  &imu_gyro_dps[0], &imu_gyro_dps[1], &imu_gyro_dps[2]);
-        imu_temperature_c = MPU6050_Get_Temperature();
-      }
-      else
-      {
-        mpu_read_failures++;
-      }
-    }
-
-    /* Bring-up only: print at 10 Hz through USART3 (PC10/PC11, 115200 8N1).
-     * Replace this polling loop when writing your own control scheduler. */
-    if (HAL_GetTick() - last_imu_print_tick >= 100U)
-    {
-      last_imu_print_tick = HAL_GetTick();
-      if (mpu_ok && imu_sample_ok)
-      {
-        MPU6050_Send_VOFA_Plus_Float(imu_accel_g[0], imu_accel_g[1], imu_accel_g[2],
-                                    imu_gyro_dps[0], imu_gyro_dps[1], imu_gyro_dps[2],
-                                    imu_temperature_c);
-      }
-      else
-      {
-        printf("MPU6050 unavailable; read_errors=%lu\r\n", (unsigned long)mpu_read_failures);
-      }
-    }
-    HAL_Delay(10);
+	  Test_MPU6050_Update();
+    HAL_Delay(1);
   }
   /* USER CODE END 3 */
 }
