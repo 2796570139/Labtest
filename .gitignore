@@ -1,0 +1,37 @@
+# ===== CubeIDE / Eclipse 构建产物 =====
+Debug/
+Release/
+.settings/
+*.launch
+.mxproject
+*.o
+*.d
+*.su
+*.elf
+*.bin
+*.hex
+*.map
+*.list
+
+# ===== Keil MDK =====
+Objects/
+Listings/
+DebugConfig/
+RTE/
+*.uvguix.*
+*.uvoptx
+*.bak
+*.dep
+*.iex
+*.lnp
+*.plg
+*.scvd
+*.tmp
+JLinkLog*.txt
+
+# ===== 迁移/备份文件夹 =====
+.migration-backup-*/
+
+# ===== 系统 =====
+Thumbs.db
+.DS_Store
